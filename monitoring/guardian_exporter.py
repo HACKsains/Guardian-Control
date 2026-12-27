@@ -697,7 +697,11 @@ def main() -> int:
     signal.signal(signal.SIGINT, _shutdown)
     signal.signal(signal.SIGTERM, _shutdown)
 
-    print(f"[READY] Prometheus Exporter aktif di http://{EXPORTER_HOST}:{EXPORTER_PORT}/metrics", flush=True)
+    display_host = "localhost" if EXPORTER_HOST in ("0.0.0.0", "::", "") else EXPORTER_HOST
+    print(f"[READY] Prometheus Exporter aktif (bind {EXPORTER_HOST}:{EXPORTER_PORT})", flush=True)
+    print(f"        -> Metrics : http://{display_host}:{EXPORTER_PORT}/metrics", flush=True)
+    print(f"        -> Live    : http://{display_host}:{EXPORTER_PORT}/live", flush=True)
+    print(f"        -> Health  : http://{display_host}:{EXPORTER_PORT}/health", flush=True)
     try:
         server.serve_forever()
     finally:
