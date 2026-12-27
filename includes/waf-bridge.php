@@ -789,8 +789,8 @@ function gc_waf_purge_cache($retentionDays = 7, $forceAll = false)
         }
     }
 
-    // Fallback native PHP purger (tetap melindungi banned_ips.json & gc-runtime-rules.json)
-    $protected = ['.', '..', '.htaccess', 'index.html', 'index.php', 'banned_ips.json', 'gc-runtime-rules.json', 'admin_known_ips.json'];
+    // Fallback native PHP purger (tetap melindungi banned_ips.json, gc-runtime-rules.json & traffic_counters.json)
+    $protected = ['.', '..', '.htaccess', 'index.html', 'index.php', 'banned_ips.json', 'gc-runtime-rules.json', 'admin_known_ips.json', 'traffic_counters.json'];
     $threshold = time() - ((int)$retentionDays * 86400);
     $purged = 0;
     $freed  = 0;
@@ -823,4 +823,135 @@ function gc_waf_purge_cache($retentionDays = 7, $forceAll = false)
         'human_freed'  => gc_format_bytes($freed),
         'details'      => ["Native purge selesai: {$purged} berkas (" . gc_format_bytes($freed) . ")"],
     ];
+}
+
+/**
+ * Baca metrik trafik masuk real-time dari cache/traffic_counters.json + fallback visitors JSONL
+ */
+function gc_waf_read_live_traffic()
+{
+    $dir  = gc_waf_ensure_cache_dir();
+    $file = $dir . '/traffic_counters.json';
+    $now  = time();
+
+    $out = [
+        'source'          => 'none',
+        'started_at'      => null,
+        'updated_at'      => null,
+        'requests_total'  => 0,
+        'bytes_in_total'  => 0,
+        'rps_10s'         => 0.0,
+        'rpm_60s'         => 0,
+        'rpm_by_domain'   => [],
+        'by_domain'       => [],
+        'by_method'       => [],
+        'by_status'       => [],
+        'by_class'        => [],
+        'domain_class'    => [],
+        'domain_status'   => [],
+        'recent_visitors_1m' => 0,
+        'recent_visitors_5m' => 0,
+        'visitors_rpm_domain' => [],
+    ];
+
+    if (is_file($file)) {
+        $raw = @file_get_contents($file);
+        $dec = is_string($raw) ? json_decode($raw, true) : null;
+        if (is_array($dec)) {
+            $out['source']         = 'waf_live_counters';
+            $out['started_at']     = isset($dec['started_at']) ? (int)$dec['started_at'] : null;
+            $out['updated_at']     = isset($dec['updated_at']) ? (int)$dec['updated_at'] : null;
+            $out['requests_total'] = (int)($dec['total'] ?? 0);
+            $out['bytes_in_total'] = (int)($dec['bytes_in'] ?? 0);
+            $out['by_domain']      = is_array($dec['by_domain'] ?? null) ? $dec['by_domain'] : [];
+            $out['by_method']      = is_array($dec['by_method'] ?? null) ? $dec['by_method'] : [];
+            $out['by_status']      = is_array($dec['by_status'] ?? null) ? $dec['by_status'] : [];
+            $out['by_class']       = is_array($dec['by_class'] ?? null) ? $dec['by_class'] : [];
+            $out['domain_class']   = is_array($dec['domain_class'] ?? null) ? $dec['domain_class'] : [];
+            $out['domain_status']  = is_array($dec['domain_status'] ?? null) ? $dec['domain_status'] : [];
+
+            $buckets = is_array($dec['buckets'] ?? null) ? $dec['buckets'] : [];
+            $cnt10 = 0;
+            $cnt60 = 0;
+            foreach ($buckets as $secKey => $cntVal) {
+                $sec = (int)$secKey;
+                $age = $now - $sec;
+                if ($age >= 0 && $age < 60) {
+                    $cnt60 += (int)$cntVal;
+                    if ($age < 10) {
+                        $cnt10 += (int)$cntVal;
+                    }
+                }
+            }
+            $out['rps_10s'] = round($cnt10 / 10.0, 2);
+            $out['rpm_60s'] = $cnt60;
+
+            $domBuckets = is_array($dec['domain_buckets'] ?? null) ? $dec['domain_buckets'] : [];
+            foreach ($domBuckets as $dom => $bMap) {
+                if (!is_array($bMap)) {
+                    continue;
+                }
+                $dCnt = 0;
+                foreach ($bMap as $secKey => $cntVal) {
+                    $age = $now - (int)$secKey;
+                    if ($age >= 0 && $age < 60) {
+                        $dCnt += (int)$cntVal;
+                    }
+                }
+                if ($dCnt > 0) {
+                    $out['rpm_by_domain'][(string)$dom] = $dCnt;
+                }
+            }
+        }
+    }
+
+    // Baca ekor visitors_YYYY-MM-DD.jsonl untuk estimasi pengunjung 1m & 5m real-time
+    $vFile = $dir . '/visitors_' . date('Y-m-d') . '.jsonl';
+    if (is_file($vFile)) {
+        $size = (int)@filesize($vFile);
+        $readLen = min($size, 131072); // maks 128 KB terakhir (sangat cepat)
+        $fh = @fopen($vFile, 'rb');
+        if ($fh) {
+            if ($size > $readLen) {
+                fseek($fh, -$readLen, SEEK_END);
+                fgets($fh); // buang baris terpotong pertama
+            }
+            while (!feof($fh)) {
+                $line = fgets($fh);
+                if ($line === false) {
+                    break;
+                }
+                $line = trim($line);
+                if ($line === '') {
+                    continue;
+                }
+                $row = json_decode($line, true);
+                if (!is_array($row) || empty($row['ts'])) {
+                    continue;
+                }
+                $ts = strtotime((string)$row['ts']);
+                if ($ts === false) {
+                    continue;
+                }
+                $age = $now - $ts;
+                if ($age >= 0 && $age <= 300) {
+                    $out['recent_visitors_5m']++;
+                    if ($age <= 60) {
+                        $out['recent_visitors_1m']++;
+                        $dom = strtolower((string)($row['domain'] ?? 'ilmuna.my.id'));
+                        $out['visitors_rpm_domain'][$dom] = (int)($out['visitors_rpm_domain'][$dom] ?? 0) + 1;
+                    }
+                }
+            }
+            fclose($fh);
+        }
+        if ($out['source'] === 'none') {
+            $out['source'] = 'visitors_jsonl_tail';
+            $out['rpm_60s'] = $out['recent_visitors_1m'];
+            $out['rps_10s'] = round($out['recent_visitors_1m'] / 60.0, 2);
+            $out['rpm_by_domain'] = $out['visitors_rpm_domain'];
+        }
+    }
+
+    return $out;
 }

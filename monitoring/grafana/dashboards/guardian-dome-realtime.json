@@ -1,0 +1,224 @@
+{
+  "uid": "guardian-dome-realtime",
+  "title": "Guardian Dome — Real-Time Traffic & SEC-OPS",
+  "tags": ["guardian-dome", "ilmuna", "waf", "traffic", "sec-ops"],
+  "timezone": "Asia/Jakarta",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-1h", "to": "now" },
+  "graphTooltip": 1,
+  "style": "dark",
+  "panels": [
+    { "type": "row", "title": "Ringkasan Trafik & Status Real-Time", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "collapsed": false },
+    {
+      "id": 1, "type": "stat", "title": "Incoming RPS (10s)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "targets": [{ "expr": "gd_traffic_rps_10s", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "#10B981", "value": null }, { "color": "#F59E0B", "value": 10 }, { "color": "#EF4444", "value": 25 }] } } },
+      "options": { "colorMode": "background_solid", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Incoming RPM (60s)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "targets": [{ "expr": "gd_traffic_rpm_60s", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "#0D7A87", "value": null }, { "color": "#F59E0B", "value": 400 }, { "color": "#EF4444", "value": 1200 }] } } },
+      "options": { "colorMode": "background_solid", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 3, "type": "stat", "title": "Unique Devices Hari Ini",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "targets": [{ "expr": "gd_visitors_unique_today", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "fixedColor": "#52B2DC", "mode": "fixed" } } },
+      "options": { "colorMode": "background_solid", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 4, "type": "stat", "title": "Online Aktif (5 Menit)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "targets": [{ "expr": "gd_visitors_online_5m", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "fixedColor": "#10B981", "mode": "fixed" } } },
+      "options": { "colorMode": "background_solid", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 5, "type": "stat", "title": "IP Terblokir Aktif",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "targets": [{ "expr": "gd_waf_active_bans", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "fixedColor": "#EF4444", "mode": "fixed" } } },
+      "options": { "colorMode": "background_solid", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 6, "type": "stat", "title": "Website Ekosistem UP",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "targets": [{ "expr": "sum(gd_probe_up) / count(gd_probe_up) * 100", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "#EF4444", "value": null }, { "color": "#F59E0B", "value": 80 }, { "color": "#10B981", "value": 100 }] } } },
+      "options": { "colorMode": "background_solid", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+
+    { "type": "row", "title": "Monitoring Trafik Masuk Real-Time (*.ilmuna.my.id)", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 }, "collapsed": false },
+    {
+      "id": 7, "type": "timeseries", "title": "Trafik Masuk Live (RPS & Delta Rate)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        { "expr": "gd_traffic_rps_10s", "legendFormat": "RPS (WAF 10s)", "refId": "A" },
+        { "expr": "gd_traffic_rps_calculated", "legendFormat": "RPS (Delta Python)", "refId": "B" },
+        { "expr": "rate(gd_traffic_requests_total[1m])", "legendFormat": "Avg RPS (rate 1m)", "refId": "C" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "fillOpacity": 22, "lineWidth": 2, "drawStyle": "line", "lineInterpolation": "smooth" } } }
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Trafik Masuk per Subdomain (RPM 60s)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        { "expr": "gd_traffic_domain_rpm_60s", "legendFormat": "{{domain}}", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 18, "lineWidth": 2, "drawStyle": "line", "lineInterpolation": "smooth" } } }
+    },
+    {
+      "id": 9, "type": "piechart", "title": "Komposisi Kelas Trafik (Human / Bot / Blocked / 503)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 14 },
+      "targets": [
+        { "expr": "gd_traffic_class_requests_total", "legendFormat": "{{traffic_class}}", "refId": "A" }
+      ],
+      "options": { "pieType": "donut", "legend": { "displayMode": "table", "placement": "right", "values": ["value", "percent"] } }
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Rate HTTP Status Code Masuk (req/s)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 7, "w": 16, "x": 8, "y": 14 },
+      "targets": [
+        { "expr": "rate(gd_traffic_status_requests_total[1m])", "legendFormat": "HTTP {{status}}", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "fillOpacity": 20, "lineWidth": 2, "stacking": { "mode": "normal" } } } }
+    },
+
+    { "type": "row", "title": "Pertahanan WAF & Ancaman Siber", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 21 }, "collapsed": false },
+    {
+      "id": 11, "type": "timeseries", "title": "Insiden Keamanan WAF Real-Time (1m & 5m)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 22 },
+      "targets": [
+        { "expr": "gd_waf_incidents_1m", "legendFormat": "Blokir / 1 Menit", "refId": "A" },
+        { "expr": "gd_waf_incidents_5m", "legendFormat": "Blokir / 5 Menit", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "palette-classic" }, "custom": { "fillOpacity": 24, "lineWidth": 2 } } }
+    },
+    {
+      "id": 12, "type": "barchart", "title": "Total Insiden per Kategori Serangan",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 22 },
+      "targets": [
+        { "expr": "gd_waf_incidents_by_category_total", "legendFormat": "{{category}}", "refId": "A", "instant": true }
+      ]
+    },
+    {
+      "id": 13, "type": "stat", "title": "AI Scraper Diblokir (24h)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 29 },
+      "targets": [{ "expr": "gd_waf_ai_scrapers_blocked_24h", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "#F59E0B", "mode": "fixed" } } }
+    },
+    {
+      "id": 14, "type": "stat", "title": "Fake Bot Ditolak (24h)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 29 },
+      "targets": [{ "expr": "gd_waf_fake_bots_blocked_24h", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "#EF4444", "mode": "fixed" } } }
+    },
+    {
+      "id": 15, "type": "stat", "title": "SEO Bot FCrDNS OK",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 29 },
+      "targets": [{ "expr": "gd_waf_verified_seo_bots", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "#10B981", "mode": "fixed" } } }
+    },
+    {
+      "id": 16, "type": "stat", "title": "Error Log Belum Selesai",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 29 },
+      "targets": [{ "expr": "gd_errors_unresolved", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "#10B981", "value": null }, { "color": "#EF4444", "value": 1 }] } } }
+    },
+    {
+      "id": 17, "type": "stat", "title": "Peringatan FIM SHA-256",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 29 },
+      "targets": [{ "expr": "gd_fim_alerts", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "#10B981", "value": null }, { "color": "#EF4444", "value": 1 }] } } }
+    },
+    {
+      "id": 18, "type": "stat", "title": "Web Maintenance 503",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 29 },
+      "targets": [{ "expr": "gd_maintenance_active_sites", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "#0D7A87", "value": null }, { "color": "#F59E0B", "value": 1 }] } } }
+    },
+
+    { "type": "row", "title": "Kesehatan Server cPanel, MySQL & Uptime SSL", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 33 }, "collapsed": false },
+    {
+      "id": 19, "type": "gauge", "title": "RAM Server (%)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 34 },
+      "targets": [{ "expr": "gd_server_ram_usage_percent", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "thresholds": { "steps": [{ "color": "#10B981", "value": null }, { "color": "#F59E0B", "value": 65 }, { "color": "#EF4444", "value": 85 }] } } }
+    },
+    {
+      "id": 20, "type": "gauge", "title": "CPU Saturation (%)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 34 },
+      "targets": [{ "expr": "gd_server_cpu_saturation_percent", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "thresholds": { "steps": [{ "color": "#10B981", "value": null }, { "color": "#F59E0B", "value": 65 }, { "color": "#EF4444", "value": 85 }] } } }
+    },
+    {
+      "id": 21, "type": "gauge", "title": "Disk Usage (%)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 34 },
+      "targets": [{ "expr": "gd_server_disk_usage_percent", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "thresholds": { "steps": [{ "color": "#10B981", "value": null }, { "color": "#F59E0B", "value": 70 }, { "color": "#EF4444", "value": 88 }] } } }
+    },
+    {
+      "id": 22, "type": "gauge", "title": "OPcache Hit Rate (%)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 34 },
+      "targets": [{ "expr": "gd_server_opcache_hit_rate_percent", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "thresholds": { "steps": [{ "color": "#EF4444", "value": null }, { "color": "#F59E0B", "value": 70 }, { "color": "#10B981", "value": 90 }] } } }
+    },
+    {
+      "id": 23, "type": "timeseries", "title": "Latency & TTFB Active Probe (ms)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 7, "w": 14, "x": 0, "y": 40 },
+      "targets": [
+        { "expr": "gd_probe_ttfb_ms", "legendFormat": "TTFB {{host}}", "refId": "A" },
+        { "expr": "gd_probe_latency_ms", "legendFormat": "Total {{host}}", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "fillOpacity": 12, "lineWidth": 2 } } }
+    },
+    {
+      "id": 24, "type": "bargauge", "title": "Sisa Masa Berlaku SSL (Hari)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 7, "w": 10, "x": 14, "y": 40 },
+      "targets": [
+        { "expr": "gd_probe_ssl_days_left", "legendFormat": "{{host}}", "refId": "A", "instant": true }
+      ],
+      "fieldConfig": { "defaults": { "unit": "d", "min": 0, "max": 90, "thresholds": { "steps": [{ "color": "#EF4444", "value": null }, { "color": "#F59E0B", "value": 14 }, { "color": "#10B981", "value": 30 }] } } }
+    },
+    {
+      "id": 25, "type": "timeseries", "title": "MySQL Active Threads & Slow Queries",
+      "datasource": { "type": "prometheus", "uid": "prometheus-gd" },
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 47 },
+      "targets": [
+        { "expr": "gd_server_mysql_threads_connected", "legendFormat": "Threads Connected", "refId": "A" },
+        { "expr": "rate(gd_server_mysql_slow_queries_total[5m])", "legendFormat": "Slow Queries / s", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "custom": { "fillOpacity": 15, "lineWidth": 2 } } }
+    }
+  ]
+}

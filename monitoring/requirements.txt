@@ -1,0 +1,4 @@
+# Opsional — guardian_exporter.py berjalan 100% murni dengan Python stdlib (tanpa wajib install package).
+# File ini disediakan bila Anda ingin pengembangan lanjutan.
+prometheus-client>=0.20.0
+requests>=2.31.0

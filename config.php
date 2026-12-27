@@ -185,6 +185,7 @@ define('GC_LOCAL_ADMIN_NAME', (string)gc_cfg('local_admin_name', 'Administrator 
 define('GC_LOCAL_ADMIN_EMAIL', (string)gc_cfg('local_admin_email', 'admin@ilmuna.my.id'));
 define('GC_LOCAL_ADMIN_PASS_HASH', (string)gc_cfg('local_admin_pass_hash', ''));
 define('GC_CRON_SECRET', (string)gc_cfg('cron_secret', hash('sha256', 'gc_cron_' . BASE_PATH)));
+define('GC_METRICS_TOKEN', (string)gc_cfg('metrics_token', GC_CRON_SECRET));
 
 // ==============================================================================
 // 5. PRESET WHITELIST ERROR LOG LINTAS APLIKASI (ANTI-LFI MUTLAK)

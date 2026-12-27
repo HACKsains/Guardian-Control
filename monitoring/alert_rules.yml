@@ -1,0 +1,66 @@
+groups:
+  - name: guardian_dome_alerts
+    interval: 15s
+    rules:
+      - alert: GuardianWebsiteDown
+        expr: gd_probe_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Website {{ $labels.host }} DOWN!"
+          description: "Probe aktif mendeteksi {{ $labels.url }} tidak merespons (HTTP {{ $value }})."
+
+      - alert: GuardianTrafficSpike
+        expr: gd_traffic_rps_10s > 25 or gd_traffic_rpm_60s > 1200
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Lonjakan Trafik Masuk Terdeteksi"
+          description: "Trafik masuk mencapai {{ $value }} — cek potensi flood/DDoS di Grafana."
+
+      - alert: GuardianWafAttackSpike
+        expr: gd_waf_incidents_1m >= 10
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gelombang Serangan WAF Aktif"
+          description: "{{ $value }} insiden keamanan diblokir dalam 1 menit terakhir."
+
+      - alert: GuardianSslExpiringSoon
+        expr: gd_probe_ssl_days_left < 14
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SSL {{ $labels.host }} Hampir Kedaluwarsa"
+          description: "Sisa masa berlaku sertifikat SSL {{ $labels.host }} tinggal {{ $value }} hari."
+
+      - alert: GuardianServerRamHigh
+        expr: gd_server_ram_usage_percent > 85
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAM Server Tinggi (>85%)"
+          description: "Penggunaan RAM cPanel saat ini {{ $value }}%."
+
+      - alert: GuardianFimAlert
+        expr: gd_fim_alerts > 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Perubahan File Kritis Terdeteksi (FIM SHA-256)!"
+          description: "Ada {{ $value }} file kritis berubah atau hilang. Segera audit di Guardian Control."
+
+      - alert: GuardianExporterApiDisconnected
+        expr: gd_exporter_gc_api_up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Koneksi Exporter ke Guardian Control Terputus"
+          description: "Periksa GC_METRICS_TOKEN atau URL https://guardian-dome.ilmuna.my.id/api/metrics.php."

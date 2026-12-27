@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  scrape_timeout: 4s
+  external_labels:
+    ecosystem: "ilmuna.my.id"
+    shield: "guardian-dome"
+
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+scrape_configs:
+  # 1. Python Real-Time Exporter (Guardian Dome WAF + Trafik Masuk + Server + Probe Aktif)
+  - job_name: "guardian_dome_python_exporter"
+    scrape_interval: 5s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["guardian-exporter:9108"]
+        labels:
+          app: "guardian-control"
+          env: "production"
+
+  # 2. (Opsional) Prometheus self-monitoring
+  - job_name: "prometheus"
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["localhost:9090"]

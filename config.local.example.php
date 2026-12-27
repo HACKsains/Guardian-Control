@@ -37,6 +37,7 @@ return [
     'local_admin_email'     => 'admin@ilmuna.my.id',
     'local_admin_pass_hash' => '$2y$12$GANTI_DENGAN_HASIL_PASSWORD_HASH_BCRYPT',
 
-    // 5. Cron Secret (opsional bila cron dipanggil via CLI tidak perlu)
-    'cron_secret' => 'GANTI_DENGAN_TOKEN_ACAK_PANJANG',
+    // 5. Cron Secret & Token Prometheus/Grafana Exporter (/api/metrics.php)
+    'cron_secret'   => 'GANTI_DENGAN_TOKEN_ACAK_PANJANG',
+    'metrics_token' => 'GANTI_DENGAN_TOKEN_PROMETHEUS_RAHASIA',
 ];
